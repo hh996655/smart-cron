@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cron 表达式可视化生成器</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .control-panel, .preview-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .section {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #667eea;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toggle-switch {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .toggle-switch label {
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .switch {
+            position: relative;
+            width: 50px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #667eea;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        .field-group {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .field-label {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #555;
+            font-size: 0.95rem;
+        }
+
+        .radio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .radio-group input[type="radio"] {
+            cursor: pointer;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .input-group input[type="number"],
+        .input-group input[type="text"] {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-group input.error {
+            border-color: #e53e3e;
+            background-color: #fff5f5;
+        }
+
+        .input-group input.error:focus {
+            box-shadow: 0 0 0 3px rgba(229, 62, 62, 0.1);
+        }
+
+        .input-hint {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        .input-error {
+            font-size: 0.8rem;
+            color: #e53e3e;
+            margin-top: 4px;
+        }
+
+        .checkbox-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .checkbox-control-btn {
+            padding: 4px 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .checkbox-control-btn:hover {
+            background: #5a6fd8;
+        }
+
+        .checkbox-control-btn.secondary {
+            background: #718096;
+        }
+
+        .checkbox-control-btn.secondary:hover {
+            background: #4a5568;
+        }
+
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .checkbox-grid label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .checkbox-grid label:hover {
+            background: #e0e0e0;
+        }
+
+        .checkbox-grid input[type="checkbox"]:checked + label {
+            background: #667eea;
+            color: white;
+        }
+
+        .cron-display {
+            background: #2d3748;
+            color: #48bb78;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            word-break: break-all;
+        }
+
+        .exec-times {
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 15px;
+            background: white;
+            border-radius: 6px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .exec-time-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            border-left: 3px solid #667eea;
+            transition: background 0.3s;
+        }
+
+        .exec-time-item:hover {
+            background: #e9ecef;
+        }
+
+        .error-message {
+            color: #e53e3e;
+            font-size: 0.9rem;
+            padding: 10px;
+            background: #fff5f5;
+            border-radius: 6px;
+            border-left: 3px solid #e53e3e;
+        }
+
+        .template-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .template-btn {
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.3);
+        }
+
+        .template-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .template-btn:active {
+            transform: translateY(0);
+        }
+
+        .parse-section {
+            margin-top: 20px;
+        }
+
+        .parse-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            transition: border-color 0.3s;
+        }
+
+        .parse-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .parse-btn {
+            width: 100%;
+            padding: 12px;
+            background: #48bb78;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 2px 6px rgba(72, 187, 120, 0.3);
+        }
+
+        .parse-btn:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(72, 187, 120, 0.4);
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .header p {
+                font-size: 1rem;
+            }
+
+            .main-content {
+                padding: 20px;
+                gap: 20px;
+            }
+
+            .section {
+                padding: 15px;
+            }
+
+            .template-buttons {
+                grid-template-columns: 1fr;
+            }
+
+            .checkbox-grid {
+                grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-clock"></i> Cron 表达式可视化生成器</h1>
+            <p>通过可视化界面轻松生成和解析 Cron 表达式</p>
+        </div>
+
+        <div class="main-content">
+            <div class="control-panel">
+                <div class="section">
+                    <div class="section-title">
+                        <i class="fas fa-cog"></i> 基本设置
+                    </div>
+                    <div class="toggle-switch">
+                        <label for="secondToggle">启用秒字段</label>
+                        <label class="switch">
+                            <input type="checkbox" id="secondToggle" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">
+                        <i class="fas fa-sliders-h"></i> 时间字段配置
+                    </div>
+
+                    <div id="secondField" class="field-group">
+                        <div class="field-label">秒 (0-59)</div>
+                        <div class="radio-group">
+                            <label><input type="radio" name="secondMode" value="every" checked> 每分钟</label>
+                            <label><input type="radio" name="secondMode" value="interval"> 间隔</label>
+                            <label><input type="radio" name="secondMode" value="fixed"> 固定值</label>
+                            <label><input type="radio" name="secondMode" value="values"> 指定值</label>
+                            <label><input type="radio" name="secondMode" value="range"> 范围</label>
+                            <label><input type="radio" name="secondMode" value="advanced"> 高级模式</label>
+                        </div>
+                        <div id="secondEvery" style="display: none;"></div>
+                        <div id="secondInterval" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="secondStep" min="1" max="59" value="5" placeholder="步长">
+                            </div>
+                        </div>
+                        <div id="secondFixed" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="secondFixedValue" min="0" max="59" value="0" placeholder="固定值">
+                            </div>
+                        </div>
+                        <div id="secondValues" style="display: none;">
+                            <div class="checkbox-grid" id="secondCheckboxGrid"></div>
+                        </div>
+                        <div id="secondRange" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="secondFrom" min="0" max="59" value="0" placeholder="起始">
+                                <input type="number" id="secondTo" min="0" max="59" value="59" placeholder="结束">
+                            </div>
+                        </div>
+                        <div id="secondAdvanced" style="display: none;">
+                            <div class="input-group">
+                                <input type="text" id="secondAdvancedInput" placeholder="输入 Cron 片段">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="minuteField" class="field-group">
+                        <div class="field-label">分 (0-59)</div>
+                        <div class="radio-group">
+                            <label><input type="radio" name="minuteMode" value="every" checked> 每分钟</label>
+                            <label><input type="radio" name="minuteMode" value="interval"> 间隔</label>
+                            <label><input type="radio" name="minuteMode" value="fixed"> 固定值</label>
+                            <label><input type="radio" name="minuteMode" value="values"> 指定值</label>
+                            <label><input type="radio" name="minuteMode" value="range"> 范围</label>
+                            <label><input type="radio" name="minuteMode" value="advanced"> 高级模式</label>
+                        </div>
+                        <div id="minuteEvery" style="display: none;"></div>
+                        <div id="minuteInterval" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="minuteStep" min="1" max="59" value="5" placeholder="步长">
+                            </div>
+                        </div>
+                        <div id="minuteFixed" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="minuteFixedValue" min="0" max="59" value="0" placeholder="固定值">
+                            </div>
+                        </div>
+                        <div id="minuteValues" style="display: none;">
+                            <div class="checkbox-grid" id="minuteCheckboxGrid"></div>
+                        </div>
+                        <div id="minuteRange" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="minuteFrom" min="0" max="59" value="0" placeholder="起始">
+                                <input type="number" id="minuteTo" min="0" max="59" value="59" placeholder="结束">
+                            </div>
+                        </div>
+                        <div id="minuteAdvanced" style="display: none;">
+                            <div class="input-group">
+                                <input type="text" id="minuteAdvancedInput" placeholder="输入 Cron 片段">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="hourField" class="field-group">
+                        <div class="field-label">时 (0-23)</div>
+                        <div class="radio-group">
+                            <label><input type="radio" name="hourMode" value="every" checked> 每小时</label>
+                            <label><input type="radio" name="hourMode" value="interval"> 间隔</label>
+                            <label><input type="radio" name="hourMode" value="fixed"> 固定值</label>
+                            <label><input type="radio" name="hourMode" value="values"> 指定值</label>
+                            <label><input type="radio" name="hourMode" value="range"> 范围</label>
+                            <label><input type="radio" name="hourMode" value="advanced"> 高级模式</label>
+                        </div>
+                        <div id="hourEvery" style="display: none;"></div>
+                        <div id="hourInterval" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="hourStep" min="1" max="23" value="1" placeholder="步长">
+                            </div>
+                        </div>
+                        <div id="hourFixed" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="hourFixedValue" min="0" max="23" value="0" placeholder="固定值">
+                            </div>
+                        </div>
+                        <div id="hourValues" style="display: none;">
+                            <div class="checkbox-grid" id="hourCheckboxGrid"></div>
+                        </div>
+                        <div id="hourRange" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="hourFrom" min="0" max="23" value="0" placeholder="起始">
+                                <input type="number" id="hourTo" min="0" max="23" value="23" placeholder="结束">
+                            </div>
+                        </div>
+                        <div id="hourAdvanced" style="display: none;">
+                            <div class="input-group">
+                                <input type="text" id="hourAdvancedInput" placeholder="输入 Cron 片段">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="dayField" class="field-group">
+                        <div class="field-label">日 (1-31)</div>
+                        <div class="radio-group">
+                            <label><input type="radio" name="dayMode" value="every" checked> 每日</label>
+                            <label><input type="radio" name="dayMode" value="interval"> 间隔</label>
+                            <label><input type="radio" name="dayMode" value="fixed"> 固定值</label>
+                            <label><input type="radio" name="dayMode" value="values"> 指定值</label>
+                            <label><input type="radio" name="dayMode" value="range"> 范围</label>
+                            <label><input type="radio" name="dayMode" value="last"> 最后一天</label>
+                            <label><input type="radio" name="dayMode" value="nearest"> 最近工作日</label>
+                            <label><input type="radio" name="dayMode" value="advanced"> 高级模式</label>
+                        </div>
+                        <div id="dayEvery" style="display: none;"></div>
+                        <div id="dayInterval" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="dayStep" min="1" max="31" value="1" placeholder="步长">
+                            </div>
+                        </div>
+                        <div id="dayFixed" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="dayFixedValue" min="1" max="31" value="1" placeholder="固定值">
+                            </div>
+                        </div>
+                        <div id="dayValues" style="display: none;">
+                            <div class="checkbox-grid" id="dayCheckboxGrid"></div>
+                        </div>
+                        <div id="dayRange" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="dayFrom" min="1" max="31" value="1" placeholder="起始">
+                                <input type="number" id="dayTo" min="1" max="31" value="31" placeholder="结束">
+                            </div>
+                        </div>
+                        <div id="dayLast" style="display: none;"></div>
+                        <div id="dayNearest" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="dayNearestValue" min="1" max="31" value="15" placeholder="日期">
+                            </div>
+                        </div>
+                        <div id="dayAdvanced" style="display: none;">
+                            <div class="input-group">
+                                <input type="text" id="dayAdvancedInput" placeholder="输入 Cron 片段">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="monthField" class="field-group">
+                        <div class="field-label">月 (1-12)</div>
+                        <div class="radio-group">
+                            <label><input type="radio" name="monthMode" value="every" checked> 每月</label>
+                            <label><input type="radio" name="monthMode" value="interval"> 间隔</label>
+                            <label><input type="radio" name="monthMode" value="fixed"> 固定值</label>
+                            <label><input type="radio" name="monthMode" value="values"> 指定值</label>
+                            <label><input type="radio" name="monthMode" value="range"> 范围</label>
+                            <label><input type="radio" name="monthMode" value="advanced"> 高级模式</label>
+                        </div>
+                        <div id="monthEvery" style="display: none;"></div>
+                        <div id="monthInterval" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="monthStep" min="1" max="12" value="1" placeholder="步长">
+                            </div>
+                        </div>
+                        <div id="monthFixed" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="monthFixedValue" min="1" max="12" value="1" placeholder="固定值">
+                            </div>
+                        </div>
+                        <div id="monthValues" style="display: none;">
+                            <div class="checkbox-grid" id="monthCheckboxGrid"></div>
+                        </div>
+                        <div id="monthRange" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="monthFrom" min="1" max="12" value="1" placeholder="起始">
+                                <input type="number" id="monthTo" min="1" max="12" value="12" placeholder="结束">
+                            </div>
+                        </div>
+                        <div id="monthAdvanced" style="display: none;">
+                            <div class="input-group">
+                                <input type="text" id="monthAdvancedInput" placeholder="输入 Cron 片段">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="weekField" class="field-group">
+                        <div class="field-label">周 (0-7, 0/7=周日)</div>
+                        <div class="radio-group">
+                            <label><input type="radio" name="weekMode" value="every" checked> 每日</label>
+                            <label><input type="radio" name="weekMode" value="fixed"> 固定值</label>
+                            <label><input type="radio" name="weekMode" value="values"> 指定值</label>
+                            <label><input type="radio" name="weekMode" value="range"> 范围</label>
+                            <label><input type="radio" name="weekMode" value="nth"> 第 N 个星期几</label>
+                            <label><input type="radio" name="weekMode" value="last"> 最后一个星期几</label>
+                            <label><input type="radio" name="weekMode" value="advanced"> 高级模式</label>
+                        </div>
+                        <div id="weekEvery" style="display: none;"></div>
+                        <div id="weekFixed" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="weekFixedValue" min="0" max="7" value="0" placeholder="固定值 (0/7=周日)">
+                            </div>
+                        </div>
+                        <div id="weekValues" style="display: none;">
+                            <div class="checkbox-grid" id="weekCheckboxGrid"></div>
+                        </div>
+                        <div id="weekRange" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="weekFrom" min="0" max="7" value="1" placeholder="起始">
+                                <input type="number" id="weekTo" min="0" max="7" value="5" placeholder="结束">
+                            </div>
+                        </div>
+                        <div id="weekNth" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="weekNthDay" min="1" max="7" value="3" placeholder="星期几">
+                                <input type="number" id="weekNthNumber" min="1" max="5" value="2" placeholder="第几个">
+                            </div>
+                        </div>
+                        <div id="weekLast" style="display: none;">
+                            <div class="input-group">
+                                <input type="number" id="weekLastDay" min="1" max="7" value="5" placeholder="星期几">
+                            </div>
+                        </div>
+                        <div id="weekAdvanced" style="display: none;">
+                            <div class="input-group">
+                                <input type="text" id="weekAdvancedInput" placeholder="输入 Cron 片段">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">
+                        <i class="fas fa-magic"></i> 快捷模板
+                    </div>
+                    <div class="template-buttons">
+                        <button class="template-btn" onclick="applyTemplate('everyMinute')">每分钟</button>
+                        <button class="template-btn" onclick="applyTemplate('everyHour')">每小时整点</button>
+                        <button class="template-btn" onclick="applyTemplate('everyDay9')">每天上午 9 点</button>
+                        <button class="template-btn" onclick="applyTemplate('everyWeekday1030')">工作日 10:30</button>
+                        <button class="template-btn" onclick="applyTemplate('everyMonth1')">每月 1 号凌晨 2 点</button>
+                        <button class="template-btn" onclick="applyTemplate('every5Minutes')">每 5 分钟</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="preview-panel">
+                <div class="section">
+                    <div class="section-title">
+                        <i class="fas fa-code"></i> 生成的 Cron 表达式
+                    </div>
+                    <div class="cron-display" id="cronDisplay">0 * * * * ?</div>
+                </div>
+
+                <div class="section parse-section">
+                    <div class="section-title">
+                        <i class="fas fa-undo"></i> 解析 Cron 表达式
+                    </div>
+                    <input type="text" class="parse-input" id="parseInput" placeholder="请输入 Cron 表达式">
+                    <button class="parse-btn" onclick="parseCron()"><i class="fas fa-search"></i> 解析</button>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">
+                        <i class="fas fa-calendar-alt"></i> 未来执行时间预览
+                    </div>
+                    <div id="execTimesContainer">
+                        <div class="exec-times" id="execTimes">
+                            <div class="exec-time-item">计算中...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化复选框网格
+        function initCheckboxGrids() {
+            createCheckboxGrid('secondCheckboxGrid', 0, 59, '秒');
+            createCheckboxGrid('minuteCheckboxGrid', 0, 59, '分');
+            createCheckboxGrid('hourCheckboxGrid', 0, 23, '时');
+            createCheckboxGrid('dayCheckboxGrid', 1, 31, '日');
+            createCheckboxGrid('monthCheckboxGrid', 1, 12, '月');
+            createCheckboxGrid('weekCheckboxGrid', 0, 7, '周');
+        }
+
+        function createCheckboxGrid(containerId, start, end, label) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+
+            // 添加控制按钮
+            const controls = document.createElement('div');
+            controls.className = 'checkbox-controls';
+
+            const selectAllBtn = document.createElement('button');
+            selectAllBtn.className = 'checkbox-control-btn';
+            selectAllBtn.textContent = '全选';
+            selectAllBtn.onclick = function() {
+                selectAllCheckboxes(containerId, true);
+                updateCron();
+            };
+
+            const clearAllBtn = document.createElement('button');
+            clearAllBtn.className = 'checkbox-control-btn secondary';
+            clearAllBtn.textContent = '清空';
+            clearAllBtn.onclick = function() {
+                selectAllCheckboxes(containerId, false);
+                updateCron();
+            };
+
+            controls.appendChild(selectAllBtn);
+            controls.appendChild(clearAllBtn);
+            container.appendChild(controls);
+
+            // 添加复选框
+            for (let i = start; i <= end; i++) {
+                const div = document.createElement('div');
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = `${containerId}_${i}`;
+                checkbox.value = i;
+
+                const labelEl = document.createElement('label');
+                labelEl.htmlFor = checkbox.id;
+                labelEl.textContent = i;
+
+                div.appendChild(checkbox);
+                div.appendChild(labelEl);
+                container.appendChild(div);
+
+                checkbox.addEventListener('change', updateCron);
+            }
+        }
+
+        function selectAllCheckboxes(containerId, select) {
+            const checkboxes = document.querySelectorAll(`#${containerId} input[type="checkbox"]`);
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = select;
+            });
+        }
+
+        // 输入验证规则
+        const validationRules = {
+            secondStep: { min: 1, max: 59, hint: '步长范围: 1-59' },
+            minuteStep: { min: 1, max: 59, hint: '步长范围: 1-59' },
+            hourStep: { min: 1, max: 23, hint: '步长范围: 1-23' },
+            dayStep: { min: 1, max: 31, hint: '步长范围: 1-31' },
+            monthStep: { min: 1, max: 12, hint: '步长范围: 1-12' },
+            secondFrom: { min: 0, max: 59, hint: '范围: 0-59' },
+            secondTo: { min: 0, max: 59, hint: '范围: 0-59' },
+            minuteFrom: { min: 0, max: 59, hint: '范围: 0-59' },
+            minuteTo: { min: 0, max: 59, hint: '范围: 0-59' },
+            hourFrom: { min: 0, max: 23, hint: '范围: 0-23' },
+            hourTo: { min: 0, max: 23, hint: '范围: 0-23' },
+            dayFrom: { min: 1, max: 31, hint: '范围: 1-31' },
+            dayTo: { min: 1, max: 31, hint: '范围: 1-31' },
+            monthFrom: { min: 1, max: 12, hint: '范围: 1-12' },
+            monthTo: { min: 1, max: 12, hint: '范围: 1-12' },
+            weekFrom: { min: 0, max: 7, hint: '范围: 0-7 (0/7=周日)' },
+            weekTo: { min: 0, max: 7, hint: '范围: 0-7 (0/7=周日)' },
+            dayNearestValue: { min: 1, max: 31, hint: '日期范围: 1-31' },
+            weekNthDay: { min: 1, max: 7, hint: '星期几: 1-7 (1=周一)' },
+            weekNthNumber: { min: 1, max: 5, hint: '第几个: 1-5' },
+            weekLastDay: { min: 1, max: 7, hint: '星期几: 1-7 (1=周一)' },
+            secondFixedValue: { min: 0, max: 59, hint: '固定值范围: 0-59' },
+            minuteFixedValue: { min: 0, max: 59, hint: '固定值范围: 0-59' },
+            hourFixedValue: { min: 0, max: 23, hint: '固定值范围: 0-23' },
+            dayFixedValue: { min: 1, max: 31, hint: '固定值范围: 1-31' },
+            monthFixedValue: { min: 1, max: 12, hint: '固定值范围: 1-12' },
+            weekFixedValue: { min: 0, max: 7, hint: '固定值范围: 0-7 (0/7=周日)' }
+        };
+
+        // 验证输入值
+        function validateInput(inputId) {
+            const input = document.getElementById(inputId);
+            if (!input) return true;
+
+            const rule = validationRules[inputId];
+            if (!rule) return true;
+
+            const value = parseInt(input.value);
+            let isValid = true;
+            let errorMessage = '';
+
+            if (isNaN(value)) {
+                isValid = false;
+                errorMessage = '请输入有效的数字';
+            } else if (value < rule.min) {
+                isValid = false;
+                errorMessage = `值不能小于 ${rule.min}`;
+            } else if (value > rule.max) {
+                isValid = false;
+                errorMessage = `值不能大于 ${rule.max}`;
+            }
+
+            // 对于范围模式，检查from是否小于to
+            if (inputId.endsWith('From')) {
+                const toId = inputId.replace('From', 'To');
+                const toInput = document.getElementById(toId);
+                if (toInput && toInput.value) {
+                    const toValue = parseInt(toInput.value);
+                    if (value > toValue) {
+                        isValid = false;
+                        errorMessage = '起始值不能大于结束值';
+                    }
+                }
+            }
+
+            // 更新输入框样式
+            if (isValid) {
+                input.classList.remove('error');
+                // 移除错误提示
+                const errorElement = document.getElementById(`${inputId}_error`);
+                if (errorElement) {
+                    errorElement.remove();
+                }
+                // 添加提示（如果没有的话）
+                if (!document.getElementById(`${inputId}_hint`)) {
+                    addInputHint(inputId, rule.hint);
+                }
+            } else {
+                input.classList.add('error');
+                // 移除提示
+                const hintElement = document.getElementById(`${inputId}_hint`);
+                if (hintElement) {
+                    hintElement.remove();
+                }
+                // 添加错误提示
+                addInputError(inputId, errorMessage);
+            }
+
+            return isValid;
+        }
+
+        // 添加输入提示
+        function addInputHint(inputId, hintText) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+
+            const existingHint = document.getElementById(`${inputId}_hint`);
+            if (existingHint) return;
+
+            const hint = document.createElement('div');
+            hint.id = `${inputId}_hint`;
+            hint.className = 'input-hint';
+            hint.textContent = hintText;
+            input.parentElement.appendChild(hint);
+        }
+
+        // 添加输入错误提示
+        function addInputError(inputId, errorText) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+
+            let errorElement = document.getElementById(`${inputId}_error`);
+            if (!errorElement) {
+                errorElement = document.createElement('div');
+                errorElement.id = `${inputId}_error`;
+                errorElement.className = 'input-error';
+                input.parentElement.appendChild(errorElement);
+            }
+            errorElement.textContent = errorText;
+        }
+
+        // 初始化事件监听
+        function initEventListeners() {
+            // 秒字段切换
+            document.getElementById('secondToggle').addEventListener('change', function() {
+                document.getElementById('secondField').style.display = this.checked ? 'block' : 'none';
+                updateCron();
+            });
+
+            // 为所有模式单选按钮添加事件
+            const modeRadios = document.querySelectorAll('[name$="Mode"]');
+            modeRadios.forEach(radio => {
+                radio.addEventListener('change', function() {
+                    const fieldName = this.name.replace('Mode', '');
+                    updateModeDisplay(fieldName, this.value);
+                    updateCron();
+                });
+            });
+
+            // 为所有数字输入框添加验证事件
+            const numberInputs = document.querySelectorAll('input[type="number"]');
+            numberInputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    validateInput(this.id);
+                    updateCron();
+                });
+
+                input.addEventListener('blur', function() {
+                    validateInput(this.id);
+                });
+            });
+
+            // 为所有文本输入框添加事件
+            const textInputs = document.querySelectorAll('input[type="text"]');
+            textInputs.forEach(input => {
+                input.addEventListener('input', updateCron);
+            });
+
+            // 为高级模式输入框添加语法提示
+            const advancedInputs = document.querySelectorAll('input[id$="AdvancedInput"]');
+            advancedInputs.forEach(input => {
+                const fieldName = input.id.replace('AdvancedInput', '');
+                const hints = {
+                    second: '支持: *, */n, n-m, n,m,... 范围: 0-59',
+                    minute: '支持: *, */n, n-m, n,m,... 范围: 0-59',
+                    hour: '支持: *, */n, n-m, n,m,... 范围: 0-23',
+                    day: '支持: *, */n, n-m, n,m,..., L, W, nW 范围: 1-31',
+                    month: '支持: *, */n, n-m, n,m,... 范围: 1-12',
+                    week: '支持: *, ?, n-m, n,m,..., nL, n#m 范围: 0-7'
+                };
+
+                input.addEventListener('focus', function() {
+                    if (hints[fieldName]) {
+                        addInputHint(input.id, hints[fieldName]);
+                    }
+                });
+
+                input.addEventListener('blur', function() {
+                    setTimeout(function() {
+                        const hintElement = document.getElementById(`${input.id}_hint`);
+                        if (hintElement) {
+                            hintElement.remove();
+                        }
+                    }, 200);
+                });
+            });
+
+            // 解析输入框的回车键事件
+            document.getElementById('parseInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    parseCron();
+                }
+            });
+
+            // 初始化所有模式显示
+            updateModeDisplay('second', document.querySelector('[name="secondMode"]:checked').value);
+            updateModeDisplay('minute', document.querySelector('[name="minuteMode"]:checked').value);
+            updateModeDisplay('hour', document.querySelector('[name="hourMode"]:checked').value);
+            updateModeDisplay('day', document.querySelector('[name="dayMode"]:checked').value);
+            updateModeDisplay('month', document.querySelector('[name="monthMode"]:checked').value);
+            updateModeDisplay('week', document.querySelector('[name="weekMode"]:checked').value);
+
+            // 为所有数字输入框添加初始验证和提示
+            numberInputs.forEach(input => {
+                addInputHint(input.id, validationRules[input.id]?.hint || '');
+            });
+        }
+
+        // 更新模式显示
+        function updateModeDisplay(fieldName, mode) {
+            // 隐藏所有子面板
+            const panels = document.querySelectorAll(`[id^="${fieldName}"]:not([id="${fieldName}Field"])`);
+            panels.forEach(panel => {
+                panel.style.display = 'none';
+            });
+
+            // 显示选中的模式面板
+            document.getElementById(`${fieldName}${capitalizeFirst(mode)}`).style.display = 'block';
+        }
+
+        // 首字母大写
+        function capitalizeFirst(str) {
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+
+        // 生成Cron表达式
+        function generateCron() {
+            const fields = [];
+
+            // 秒字段
+            if (document.getElementById('secondToggle').checked) {
+                fields.push(getFieldValue('second'));
+            }
+
+            // 分、时、日、月、周字段
+            fields.push(getFieldValue('minute'));
+            fields.push(getFieldValue('hour'));
+            fields.push(getFieldValue('day'));
+            fields.push(getFieldValue('month'));
+            fields.push(getFieldValue('week'));
+
+            return fields.join(' ');
+        }
+
+        // 获取单个字段的Cron值
+        function getFieldValue(fieldName) {
+            const mode = document.querySelector(`[name="${fieldName}Mode"]:checked`).value;
+
+            switch (mode) {
+                case 'every':
+                    return '*';
+
+                case 'interval':
+                    const step = document.getElementById(`${fieldName}Step`).value;
+                    return `*/${step}`;
+
+                case 'fixed':
+                    const fixedValue = document.getElementById(`${fieldName}FixedValue`).value;
+                    return fixedValue || '*';
+
+                case 'values':
+                    const checkboxes = document.querySelectorAll(`#${fieldName}CheckboxGrid input:checked`);
+                    const values = Array.from(checkboxes).map(cb => cb.value);
+                    return values.length > 0 ? values.join(',') : '*';
+
+                case 'range':
+                    const from = document.getElementById(`${fieldName}From`).value;
+                    const to = document.getElementById(`${fieldName}To`).value;
+                    return `${from}-${to}`;
+
+                case 'last':
+                    if (fieldName === 'day') {
+                        return 'L';
+                    } else if (fieldName === 'week') {
+                        const day = document.getElementById(`${fieldName}LastDay`).value;
+                        return `${day}L`;
+                    }
+                    return '*';
+
+                case 'nearest':
+                    if (fieldName === 'day') {
+                        const day = document.getElementById(`${fieldName}NearestValue`).value;
+                        return `${day}W`;
+                    }
+                    return '*';
+
+                case 'nth':
+                    if (fieldName === 'week') {
+                        const day = document.getElementById(`${fieldName}NthDay`).value;
+                        const number = document.getElementById(`${fieldName}NthNumber`).value;
+                        return `${day}#${number}`;
+                    }
+                    return '*';
+
+                case 'advanced':
+                    const input = document.getElementById(`${fieldName}AdvancedInput`).value.trim();
+                    return input || '*';
+
+                default:
+                    return '*';
+            }
+        }
+
+        // 更新Cron显示和执行时间
+        function updateCron() {
+            const cronExpr = generateCron();
+            document.getElementById('cronDisplay').textContent = cronExpr;
+            updateExecTimes(cronExpr);
+        }
+
+        // 解析Cron表达式
+        function parseCron() {
+            const input = document.getElementById('parseInput').value.trim();
+            if (!input) {
+                showError('请输入要解析的 Cron 表达式');
+                return;
+            }
+
+            const parts = input.split(/\s+/).filter(part => part);
+
+            // 确定是5段还是6段
+            const hasSecond = parts.length === 6;
+            document.getElementById('secondToggle').checked = hasSecond;
+            document.getElementById('secondField').style.display = hasSecond ? 'block' : 'none';
+
+            // 解析各个字段
+            let index = 0;
+            if (hasSecond) {
+                parseField('second', parts[index++]);
+            }
+            parseField('minute', parts[index++]);
+            parseField('hour', parts[index++]);
+            parseField('day', parts[index++]);
+            parseField('month', parts[index++]);
+            parseField('week', parts[index++]);
+
+            updateCron();
+        }
+
+        // 解析单个字段
+        function parseField(fieldName, value) {
+            // 重置所有模式
+            const radios = document.querySelectorAll(`[name="${fieldName}Mode"]`);
+            radios.forEach(radio => radio.checked = false);
+
+            // 重置所有输入
+            const inputs = document.querySelectorAll(`[id^="${fieldName}"]:not([id="${fieldName}Field"]) input`);
+            inputs.forEach(input => {
+                if (input.type === 'checkbox') {
+                    input.checked = false;
+                } else {
+                    input.value = '';
+                }
+            });
+
+            if (value === '*') {
+                document.querySelector(`[name="${fieldName}Mode"][value="every"]`).checked = true;
+            } else if (value.startsWith('*/')) {
+                document.querySelector(`[name="${fieldName}Mode"][value="interval"]`).checked = true;
+                const step = value.substring(2);
+                document.getElementById(`${fieldName}Step`).value = step;
+            } else if (value.includes(',')) {
+                document.querySelector(`[name="${fieldName}Mode"][value="values"]`).checked = true;
+                const values = value.split(',').map(v => v.trim());
+                values.forEach(val => {
+                    const checkbox = document.getElementById(`${fieldName}CheckboxGrid_${val}`);
+                    if (checkbox) {
+                        checkbox.checked = true;
+                    }
+                });
+            } else if (value.includes('-')) {
+                document.querySelector(`[name="${fieldName}Mode"][value="range"]`).checked = true;
+                const [from, to] = value.split('-').map(v => v.trim());
+                document.getElementById(`${fieldName}From`).value = from;
+                document.getElementById(`${fieldName}To`).value = to;
+            } else if (value === 'L') {
+                document.querySelector(`[name="${fieldName}Mode"][value="last"]`).checked = true;
+            } else if (value.includes('W')) {
+                document.querySelector(`[name="${fieldName}Mode"][value="nearest"]`).checked = true;
+                const day = value.replace('W', '');
+                document.getElementById(`${fieldName}NearestValue`).value = day;
+            } else if (value.includes('#')) {
+                document.querySelector(`[name="${fieldName}Mode"][value="nth"]`).checked = true;
+                const [day, number] = value.split('#').map(v => v.trim());
+                document.getElementById(`${fieldName}NthDay`).value = day;
+                document.getElementById(`${fieldName}NthNumber`).value = number;
+            } else if (value.includes('L') && fieldName === 'week') {
+                document.querySelector(`[name="${fieldName}Mode"][value="last"]`).checked = true;
+                const day = value.replace('L', '');
+                document.getElementById(`${fieldName}LastDay`).value = day;
+            } else {
+                // 检查是否为单个数值
+                const numValue = parseInt(value);
+                if (!isNaN(numValue)) {
+                    // 尝试使用固定值模式
+                    document.querySelector(`[name="${fieldName}Mode"][value="fixed"]`).checked = true;
+                    const fixedInput = document.getElementById(`${fieldName}FixedValue`);
+                    if (fixedInput) {
+                        fixedInput.value = numValue;
+                    } else {
+                        // 如果没有固定值输入框，尝试使用指定值模式
+                        document.querySelector(`[name="${fieldName}Mode"][value="values"]`).checked = true;
+                        const checkbox = document.getElementById(`${fieldName}CheckboxGrid_${numValue}`);
+                        if (checkbox) {
+                            checkbox.checked = true;
+                        } else {
+                            // 如果没有对应的复选框，使用高级模式
+                            document.querySelector(`[name="${fieldName}Mode"][value="advanced"]`).checked = true;
+                            document.getElementById(`${fieldName}AdvancedInput`).value = value;
+                        }
+                    }
+                } else {
+                    // 否则使用高级模式
+                    document.querySelector(`[name="${fieldName}Mode"][value="advanced"]`).checked = true;
+                    document.getElementById(`${fieldName}AdvancedInput`).value = value;
+                }
+            }
+
+            // 更新模式显示
+            const mode = document.querySelector(`[name="${fieldName}Mode"]:checked`).value;
+            updateModeDisplay(fieldName, mode);
+        }
+
+        // 计算未来执行时间
+        function updateExecTimes(cronExpr) {
+            const container = document.getElementById('execTimesContainer');
+            try {
+                const times = calculateNextTimes(cronExpr, 10);
+                displayExecTimes(times);
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+
+        // 计算下一个执行时间的简单实现
+        function calculateNextTimes(cronExpr, count) {
+            const now = new Date();
+            const times = [];
+            let current = new Date(now);
+            current.setMilliseconds(0);
+            current.setSeconds(0);
+            current.setMinutes(current.getMinutes() + 1);
+
+            // 简单的基于规则的匹配（实际项目中建议使用更完善的库）
+            const parts = cronExpr.split(/\s+/).filter(part => part);
+            const hasSecond = parts.length === 6;
+            const secondPart = hasSecond ? parts[0] : '0';
+            const minutePart = hasSecond ? parts[1] : parts[0];
+            const hourPart = hasSecond ? parts[2] : parts[1];
+            const dayPart = hasSecond ? parts[3] : parts[2];
+            const monthPart = hasSecond ? parts[4] : parts[3];
+            const weekPart = hasSecond ? parts[5] : parts[4];
+
+            // 检查表达式是否包含?，表示日或周其中一个为任意
+            const hasQuestion = cronExpr.includes('?');
+
+            // 限制计算次数以避免无限循环
+            const maxAttempts = 10000;
+            let attempts = 0;
+
+            while (times.length < count && attempts < maxAttempts) {
+                attempts++;
+
+                if (matchesTime(current, {
+                    second: secondPart,
+                    minute: minutePart,
+                    hour: hourPart,
+                    day: dayPart,
+                    month: monthPart,
+                    week: weekPart,
+                    hasQuestion: hasQuestion
+                })) {
+                    times.push(new Date(current));
+                }
+
+                // 增加1分钟
+                current.setMinutes(current.getMinutes() + 1);
+            }
+
+            if (times.length === 0) {
+                throw new Error('无未来匹配时间');
+            }
+
+            return times;
+        }
+
+        // 检查时间是否匹配Cron表达式
+        function matchesTime(date, parts) {
+            // 检查秒
+            if (!matchesField(date.getSeconds(), parts.second)) {
+                return false;
+            }
+
+            // 检查分
+            if (!matchesField(date.getMinutes(), parts.minute)) {
+                return false;
+            }
+
+            // 检查时
+            if (!matchesField(date.getHours(), parts.hour)) {
+                return false;
+            }
+
+            // 检查日和周（需要特殊处理?）
+            if (parts.hasQuestion) {
+                // 如果日是?，则只检查周
+                if (parts.day === '?') {
+                    if (!matchesWeek(date, parts.week)) {
+                        return false;
+                    }
+                }
+                // 如果周是?，则只检查日
+                else if (parts.week === '?' || parts.week === '*') {
+                    if (!matchesField(date.getDate(), parts.day)) {
+                        return false;
+                    }
+                }
+            } else {
+                // 同时检查日和周
+                if (!matchesField(date.getDate(), parts.day) || !matchesWeek(date, parts.week)) {
+                    return false;
+                }
+            }
+
+            // 检查月
+            if (!matchesField(date.getMonth() + 1, parts.month)) {
+                return false;
+            }
+
+            return true;
+        }
+
+        // 检查字段是否匹配
+        function matchesField(value, pattern) {
+            // 处理*
+            if (pattern === '*') {
+                return true;
+            }
+
+            // 处理*/step
+            if (pattern.startsWith('*/')) {
+                const step = parseInt(pattern.substring(2));
+                return step > 0 && value % step === 0;
+            }
+
+            // 处理range (from-to)
+            if (pattern.includes('-')) {
+                const [from, to] = pattern.split('-').map(Number);
+                return value >= from && value <= to;
+            }
+
+            // 处理列表 (1,3,5)
+            if (pattern.includes(',')) {
+                const values = pattern.split(',').map(Number);
+                return values.includes(value);
+            }
+
+            // 处理单个值
+            return parseInt(pattern) === value;
+        }
+
+        // 检查周是否匹配
+        function matchesWeek(date, pattern) {
+            const dayOfWeek = date.getDay(); // 0=周日, 1=周一, ..., 6=周六
+
+            // 处理*和?
+            if (pattern === '*' || pattern === '?') {
+                return true;
+            }
+
+            // 处理列表 (1,3,5)
+            if (pattern.includes(',')) {
+                const values = pattern.split(',').map(Number);
+                // 处理7=周日的情况
+                return values.includes(dayOfWeek) || (dayOfWeek === 0 && values.includes(7));
+            }
+
+            // 处理单个值
+            const weekValue = parseInt(pattern);
+            return weekValue === dayOfWeek || (dayOfWeek === 0 && weekValue === 7);
+        }
+
+        // 显示执行时间
+        function displayExecTimes(times) {
+            const container = document.getElementById('execTimes');
+            container.innerHTML = '';
+
+            times.forEach((time, index) => {
+                const item = document.createElement('div');
+                item.className = 'exec-time-item';
+                item.textContent = time.toISOString().slice(0, 19).replace('T', ' ');
+                container.appendChild(item);
+            });
+        }
+
+        // 显示错误信息
+        function showError(message) {
+            const container = document.getElementById('execTimesContainer');
+            container.innerHTML = `<div class="error-message">${message}</div>`;
+        }
+
+        // 应用模板
+        function applyTemplate(templateName) {
+            const templates = {
+                everyMinute: {
+                    second: '0',
+                    minute: '*',
+                    hour: '*',
+                    day: '*',
+                    month: '*',
+                    week: '?'
+                },
+                everyHour: {
+                    second: '0',
+                    minute: '0',
+                    hour: '*',
+                    day: '*',
+                    month: '*',
+                    week: '?'
+                },
+                everyDay9: {
+                    second: '0',
+                    minute: '0',
+                    hour: '9',
+                    day: '*',
+                    month: '*',
+                    week: '?'
+                },
+                everyWeekday1030: {
+                    second: '0',
+                    minute: '30',
+                    hour: '10',
+                    day: '*',
+                    month: '*',
+                    week: '1-5'
+                },
+                everyMonth1: {
+                    second: '0',
+                    minute: '0',
+                    hour: '2',
+                    day: '1',
+                    month: '*',
+                    week: '?'
+                },
+                every5Minutes: {
+                    second: '0',
+                    minute: '*/5',
+                    hour: '*',
+                    day: '*',
+                    month: '*',
+                    week: '?'
+                }
+            };
+
+            const template = templates[templateName];
+            if (!template) return;
+
+            // 应用模板到各个字段
+            parseField('second', template.second);
+            parseField('minute', template.minute);
+            parseField('hour', template.hour);
+            parseField('day', template.day);
+            parseField('month', template.month);
+            parseField('week', template.week);
+
+            updateCron();
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initCheckboxGrids();
+            initEventListeners();
+            updateCron();
+        });
+    </script>
+</body>
+</html>
